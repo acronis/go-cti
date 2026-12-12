@@ -331,12 +331,12 @@ func (v *MetadataValidator) ValidateType(entity *metadata.EntityType) error {
 		if err := jsonschema.ValidateWrapper(s, gojsonschema.NewGoLoader(entity.Traits)); err != nil {
 			return fmt.Errorf("%s contains invalid values: %w", entity.CTI, err)
 		}
-		if parentWithTraits.TraitsAnnotations != nil {
+		if len(parentWithTraits.TraitsAnnotations) > 0 {
+			values, err := entity.GetRawTraits()
+			if err != nil {
+				return fmt.Errorf("failed to get raw trait values for %s: %w", currentCti, err)
+			}
 			for key, annotations := range parentWithTraits.TraitsAnnotations {
-				values, err := entity.GetRawTraits()
-				if err != nil {
-					return fmt.Errorf("failed to get raw trait values for %s: %w", currentCti, err)
-				}
 				if err := v.validateValueReference(key, entity, annotations, values); err != nil {
 					return fmt.Errorf("%s@traits%s: %w", currentCti, key, err)
 				}
