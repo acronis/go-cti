@@ -636,6 +636,48 @@ func TestEntityType_GetTraits(t *testing.T) {
 	require.Equal(t, traits, obj.GetTraits())
 }
 
+func TestEntityType_GetRawTraitsConcurrent(t *testing.T) {
+	entity := &EntityType{Traits: map[string]any{"severity": "MEDIUM"}}
+	const readers = 16
+	type result struct {
+		raw []byte
+		err error
+	}
+	start := make(chan struct{})
+	results := make(chan result, readers)
+	for i := 0; i < readers; i++ {
+		go func() {
+			<-start
+			raw, err := entity.GetRawTraits()
+			results <- result{raw, err}
+		}()
+	}
+	close(start)
+
+	for i := 0; i < readers; i++ {
+		got := <-results
+		require.NoError(t, got.err)
+		require.JSONEq(t, `{"severity":"MEDIUM"}`, string(got.raw))
+	}
+}
+
+func TestEntityType_GetRawTraitsAfterSetTraits(t *testing.T) {
+	entity := &EntityType{}
+	raw, err := entity.GetRawTraits()
+	require.NoError(t, err)
+	require.JSONEq(t, "null", string(raw))
+
+	entity.SetTraits(map[string]any{"invalid": make(chan int)})
+	raw, err = entity.GetRawTraits()
+	require.ErrorContains(t, err, "marshal values")
+	require.Nil(t, raw)
+
+	entity.SetTraits(map[string]any{"severity": "HIGH"})
+	raw, err = entity.GetRawTraits()
+	require.NoError(t, err)
+	require.JSONEq(t, `{"severity":"HIGH"}`, string(raw))
+}
+
 func TestEntityType_GetMergedTraits(t *testing.T) {
 	tests := map[string]struct {
 		traitsChain []*EntityType

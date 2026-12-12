@@ -595,9 +595,6 @@ type EntityType struct {
 	// rawSchema is the cached marshaled value of Schema.
 	rawSchema []byte `json:"-" yaml:"-"`
 
-	// rawTraitValues is the cached marshaled value of Traits.
-	rawTraitValues []byte `json:"-" yaml:"-"`
-
 	// SourceMap is the information about the source of the entity.
 	SourceMap *TypeSourceMap `json:"source_map,omitempty" yaml:"source_map,omitempty"`
 }
@@ -787,16 +784,13 @@ func (e *EntityType) GetRawSchema() ([]byte, error) {
 }
 
 // GetRawTraits returns the raw JSON traits of the entity type.
-// It marshals the Traits field to JSON bytes and caches the result.
+// Concurrent calls are safe as long as the traits are not being modified.
 func (e *EntityType) GetRawTraits() ([]byte, error) {
-	if e.rawTraitValues == nil {
-		if b, err := json.Marshal(e.Traits); err == nil {
-			e.rawTraitValues = b
-		} else {
-			return nil, fmt.Errorf("marshal values: %w", err)
-		}
+	raw, err := json.Marshal(e.Traits)
+	if err != nil {
+		return nil, fmt.Errorf("marshal values: %w", err)
 	}
-	return e.rawTraitValues, nil
+	return raw, nil
 }
 
 // GetMergedTraits returns the merged traits of the entity type and its parent chain.
