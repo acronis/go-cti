@@ -207,7 +207,7 @@ func (pm *packageManager) download(depends map[string]string, recursive bool, in
 				)
 
 			} else {
-				slog.Info("AFound new dependency",
+				slog.Info("Found new dependency",
 					slog.String("_pkg", s),
 					slog.String("_ver", v),
 					slog.String("origin", source),
